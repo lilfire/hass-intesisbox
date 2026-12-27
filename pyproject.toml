@@ -4,19 +4,21 @@ version = "0.0.0"
 description = "Home Assistant integration for Intesisbox devices"
 authors = ["Your Name <you@example.com>"]
 readme = "README.md"
-requires-python = ">=3.13.2, <3.14"
+requires-python = ">=3.14.2"
 dependencies = [
-    "homeassistant>=2025.12.4",
+    "homeassistant>=2026.11.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest",
     "pytest-asyncio",
-    "pytest-homeassistant-custom-component==0.13.301",
+    "pytest-homeassistant==2026.12.3",
 ]
 
 [tool.pytest.ini_options]
+# Let Home Assistant install its httpx alias before respx is imported.
+addopts = "-p no:respx"
 log_format = "%(asctime)s.%(msecs)03d %(levelname)-8s %(threadName)s %(name)s:%(filename)s:%(lineno)s %(message)s"
 log_date_format = "%Y-%m-%d %H:%M:%S"
 asyncio_mode = "auto"
