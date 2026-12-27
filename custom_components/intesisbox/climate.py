@@ -194,7 +194,7 @@ class IntesisBoxAC(ClimateEntity):
         return self._unique_id
 
     @property
-    def temperature_unit(self):
+    def native_temperature_unit(self):
         """Intesisbox API uses celsius on the backend."""
         return UnitOfTemperature.CELSIUS
 
@@ -405,7 +405,7 @@ class IntesisBoxAC(ClimateEntity):
         return self._connected or self._connection_retries < 2
 
     @property
-    def current_temperature(self):
+    def native_current_temperature(self):
         """Return the current temperature."""
         return self._current_temp
 
@@ -417,7 +417,7 @@ class IntesisBoxAC(ClimateEntity):
         return HVACMode.OFF
 
     @property
-    def target_temperature(self):
+    def native_target_temperature(self):
         """Return the current setpoint temperature if unit is on and not FAN or OFF Mode."""
         if self._power and self.hvac_mode not in [HVACMode.FAN_ONLY, HVACMode.OFF]:
             return self._target_temperature

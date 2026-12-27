@@ -8,12 +8,13 @@ integration's real modules.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+import importlib
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.intesisbox import DOMAIN
+from custom_components.intesisbox import DOMAIN, climate
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, STATE_UNAVAILABLE
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -87,7 +88,9 @@ async def test_entry_stores_the_controller_and_sets_up_the_climate(hass):
     assert DOMAIN not in hass.data
 
     # One device, identified by MAC, and the entity named after it as before.
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, MAC)})
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, MAC), entry.entry_id
+    )
     assert device is not None
     assert device.name == MAC
     assert device.model == "TO-RC-WMP-1"
@@ -99,6 +102,45 @@ async def test_entry_stores_the_controller_and_sets_up_the_climate(hass):
     assert state.state == "cool"
     assert state.attributes["current_temperature"] == 24.5
     assert er.async_get(hass).async_get("climate.001dc9a2c911").device_id == device.id
+
+
+async def test_temperatures_are_reported(hass):
+    fake = FakeController()
+    await _set_up(hass, fake, unique_id=MAC)
+
+    state = hass.states.get("climate.001dc9a2c911")
+    assert state.attributes["current_temperature"] == 24.5
+    assert state.attributes["temperature"] == 21.0
+
+
+def test_the_climate_entity_uses_no_deprecated_properties(caplog):
+    """Home Assistant logs these when the class is defined, so define it again."""
+    importlib.reload(climate)
+    assert "provides the deprecated" not in caplog.text
+
+
+async def test_setting_temperature_and_hvac_mode_reaches_the_controller(hass):
+    fake = FakeController()
+    fake.set_temperature = Mock()
+    fake.set_mode = Mock()
+    await _set_up(hass, fake, unique_id=MAC)
+
+    await hass.services.async_call(
+        "climate",
+        "set_temperature",
+        {"entity_id": "climate.001dc9a2c911", "temperature": 23.0},
+        blocking=True,
+    )
+    fake.set_temperature.assert_called_once_with(23.0)
+
+    await hass.services.async_call(
+        "climate",
+        "set_hvac_mode",
+        {"entity_id": "climate.001dc9a2c911", "hvac_mode": "heat"},
+        blocking=True,
+    )
+    fake.set_mode.assert_called_once_with("HEAT")
+    await hass.async_block_till_done()
 
 
 async def test_an_entry_without_a_unique_id_gets_the_mac(hass):
